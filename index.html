@@ -89,6 +89,18 @@ button{font:inherit;cursor:pointer}
 .nav{display:flex;gap:8px;justify-content:space-between}
 .nav .btn{flex:1}
 .nav .btn.ghost{flex:0 0 80px}
+#cutin{position:fixed;inset:0;pointer-events:none;z-index:8;display:flex;align-items:center;overflow:hidden}
+#cutin .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash .45s .15s}
+@keyframes flash{0%{opacity:.8}100%{opacity:0}}
+#cutin .band{position:relative;width:130%;margin-left:-15%;padding:12px 0 14px;text-align:center;font-weight:900;font-size:clamp(28px,9vw,44px);
+ letter-spacing:.08em;color:#fff;text-shadow:0 3px 0 #0006,0 0 14px #fff8;transform:skewY(-5deg);animation:bandin 1.2s cubic-bezier(.2,.9,.3,1) forwards;
+ border-top:3px solid #fff;border-bottom:3px solid #fff}
+#cutin .band.cpu{background:linear-gradient(90deg,#8d0f0f,#e0402a,#8d0f0f)}
+#cutin .band.you{background:linear-gradient(90deg,#3b1d86,#a66cff,#3b1d86)}
+#cutin .band small{display:block;font-size:12px;letter-spacing:.3em;font-weight:700;opacity:.9}
+@keyframes bandin{0%{transform:translateX(-110%) skewY(-5deg)}18%{transform:translateX(0) skewY(-5deg)}80%{transform:translateX(2%) skewY(-5deg)}100%{transform:translateX(115%) skewY(-5deg)}}
+body.quake #app{animation:quake .55s}
+@keyframes quake{10%{transform:translate(-9px,6px)}25%{transform:translate(8px,-7px)}40%{transform:translate(-7px,-5px)}55%{transform:translate(6px,6px)}70%{transform:translate(-4px,3px)}85%{transform:translate(3px,-2px)}}
 </style>
 </head>
 <body>
@@ -147,6 +159,7 @@ const sfx={
   hit(){beep(140,.35,'sawtooth',.07,-80)},
   guard(){beep(900,.1,'triangle',.07);setTimeout(()=>beep(1200,.18,'triangle',.07),90)},
   warn(){beep(500,.1,'square',.05);setTimeout(()=>beep(500,.1,'square',.05),160)},
+  cut(t){beep(900,.25,'sawtooth',.05,-700);setTimeout(()=>{beep(t==='table'||t==='flip'?90:200,.35,'square',.09,-40)},230)},
   win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.07),i*120))},
   lose(){[400,330,260,200].forEach((f,i)=>setTimeout(()=>beep(f,.25,'sawtooth',.05),i*140))}
 };
@@ -265,7 +278,7 @@ async function humanSabotage(dice,ev){
   if(S.gauge.cpu>=COST.guard&&Math.random()<(type==='flip'?.55:.3)){
     addG('cpu',-COST.guard);sfx.guard();say('CPUがガード！','bad');log('CPUにガードされた…','p');await sleep(900);return null;
   }
-  return{type,idx};
+  return{type,idx,by:'you'};
 }
 function guardWindow(act){
   return new Promise(res=>{
@@ -306,12 +319,24 @@ async function cpuSabotage(dice,ev){
   log(`CPUの「${SABNAME[act.type]}」！`,'p');
   const blocked=await guardWindow(act); // ゲージ不足ならボタンは無効のまま通知だけ出る
   if(blocked){addG('you',-COST.guard);sfx.guard();say('ガード成功！','good');log('邪魔を防いだ！','p');await sleep(900);return null}
-  return act;
+  act.by='cpu';return act;
 }
 
 /* ---------- apply sabotage ---------- */
 async function flyOut(){const i=Math.floor(Math.random()*3);dieEls[i].classList.add('out');sfx.bad();await sleep(900)}
+async function cutin(act){
+  const T={nudge:['💨','ズラし'],reroll:['🎯','振り直し指名'],flip:['🪑','ちゃぶ台返し！！'],table:['👊','卓ドン！！']}[act.type];
+  const el=document.createElement('div');el.id='cutin';
+  el.innerHTML=`<div class="flash"></div><div class="band ${act.by}"><small>${act.by==='you'?'あなたの邪魔':'CPUの邪魔'}</small>${T[0]} ${T[1]}</div>`;
+  document.body.appendChild(el);sfx.cut(act.type);
+  const big=act.type==='flip'||act.type==='table';
+  if(navigator.vibrate)navigator.vibrate(big?[60,40,140]:40);
+  await sleep(500);
+  if(big){document.body.classList.add('quake');setTimeout(()=>document.body.classList.remove('quake'),600)}
+  await sleep(550);el.remove();
+}
 async function applySab(act,dice){
+  await cutin(act);
   bowl.classList.add('shake');sfx.hit();
   await sleep(300);
   if(act.type==='nudge'){
