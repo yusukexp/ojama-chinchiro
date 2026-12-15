@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>邪魔チンチロ</title>
+<style>
+:root{--ink:#f4ead2;--red:#d6372b;--gold:#f2c14e;--violet:#a66cff;--mute:#9fb8ac}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 25%,#16583f,#082a20 75%);color:var(--ink);
+ font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;height:100vh;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;height:100%}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:18px;letter-spacing:.12em;color:var(--gold)}
+header div{font-size:12px;color:var(--mute)}
+header b{color:var(--ink);font-size:15px}
+button{font:inherit;cursor:pointer}
+#mute{background:none;border:1px solid #ffffff33;color:var(--ink);border-radius:8px;padding:0 8px;font-size:14px}
+
+.side{background:#00000040;border:1px solid #ffffff1a;border-radius:12px;padding:6px 10px;display:grid;
+ grid-template-columns:1fr auto;gap:3px 10px;align-items:center}
+.side .name{font-weight:700}
+.side .chips{font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums;text-align:right}
+.side .chips small{font-size:11px;color:var(--mute);margin-left:2px}
+.gwrap{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mute)}
+.gauge{position:relative;flex:1;height:10px;background:#0006;border-radius:7px;overflow:hidden;border:1px solid #ffffff22}
+.gauge i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7a43ff,#e0409a,#ff6a3a);transition:width .4s}
+.gauge u{position:absolute;top:0;bottom:0;width:1px;background:#fff9}
+.badge{margin-left:8px;font-size:12px;font-weight:400;color:var(--gold)}
+
+.table{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#turn{font-size:12px;color:var(--mute)}
+.bowl{width:min(88%,310px,calc((100dvh - 430px) * 1.7));min-width:210px;aspect-ratio:1.7;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:3%;
+ background:radial-gradient(ellipse at 50% 40%,#b8281f 0,#7d150f 65%,#5a0d09 100%);
+ border:7px solid #efe6d2;box-shadow:inset 0 8px 24px #000a,0 10px 24px #0008;transition:transform .5s}
+.bowl.shake{animation:shake .5s}
+.bowl.flip{transform:rotateX(75deg) translateY(-20px);opacity:.5}
+@keyframes shake{20%{transform:translateX(-12px) rotate(-3deg)}40%{transform:translateX(12px) rotate(3deg)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+.die{width:20%;aspect-ratio:1;background:#fff;border-radius:16%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5%;
+ box-shadow:0 3px 0 #bbb,0 6px 10px #0007;transition:box-shadow .2s,transform .2s}
+.die span{border-radius:50%;transform:scale(.98)}
+.die span.on{background:#151515}
+.die[data-v="1"] span.on{background:var(--red);transform:scale(1.35)}
+.die.rolling{animation:tumble .16s infinite}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(40deg) translateY(-8px)}100%{transform:rotate(-30deg) translateY(0)}}
+.die.out{transition:transform .8s ease-in,opacity .8s;transform:translate(130px,150px) rotate(520deg);opacity:0}
+.die.hit{box-shadow:0 0 0 4px var(--violet),0 0 18px var(--violet)}
+.die.pick{cursor:pointer;animation:pulse .7s infinite}
+.die.target{box-shadow:0 0 0 4px #ff4d4d,0 0 18px #ff4d4d}
+@keyframes pulse{50%{transform:scale(1.12)}}
+#say{min-height:32px;font-size:24px;font-weight:800;letter-spacing:.08em;text-align:center;text-shadow:0 2px 8px #000a}
+#say.good{color:var(--gold)}#say.bad{color:#ff7a70}#say.zoro{color:#ffe27a;font-size:28px}
+#attempt{font-size:11px;min-height:14px;color:var(--mute)}
+
+#controls{height:150px;flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch;justify-content:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hintrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hintrow .hint{text-align:left;flex:1}
+.hint{font-size:12.5px;text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{background:linear-gradient(#f2c14e,#c9962b);color:#2a1a00;border:none;border-radius:10px;padding:12px 16px;font-weight:800;font-size:16px;min-height:44px;box-shadow:0 3px 0 #7a5812}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #7a5812}
+.btn.sab{background:linear-gradient(#a66cff,#6a3bd0);color:#fff;box-shadow:0 3px 0 #3b1d86;font-size:13.5px;padding:6px 8px;min-height:46px;line-height:1.3}
+.btn.sab small{display:block;font-weight:400;font-size:10.5px;opacity:.85}
+.btn.guard{background:linear-gradient(#4ec9ff,#1f83c9);color:#04233a;box-shadow:0 3px 0 #0d4c7a}
+.btn.ghost{background:#ffffff18;color:var(--ink);box-shadow:none;font-weight:500;font-size:12px;padding:6px 12px;min-height:32px}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+.timer{height:5px;background:#ffffff22;border-radius:3px;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--violet)}
+#log{flex:none;height:36px;overflow:hidden;font-size:11px;color:var(--mute);line-height:1.5}
+#log div:last-child{color:var(--ink)}
+#log .p{color:#c9a8ff}
+
+#ov{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#ov.on{display:flex}
+.card{background:#10241d;border:1px solid #ffffff2a;border-radius:16px;padding:16px;width:min(100%,400px);max-height:94dvh;overflow:auto;font-size:14px;line-height:1.6}
+.card h2{margin:0 0 6px;color:var(--gold)}
+.card ul{margin:4px 0 10px;padding-left:18px}
+.card b{color:var(--gold)}.card .v{color:#c9a8ff}
+.card .center{text-align:center}
+.step{min-height:250px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.step .big{font-size:40px;text-align:center;line-height:1}
+.step p{margin:0}
+.rk{display:flex;flex-direction:column;gap:3px;font-size:14px}
+.rk div{display:flex;justify-content:space-between;background:#ffffff0d;border-radius:8px;padding:3px 10px}
+.dots{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#ffffff30}
+.dots i.on{background:var(--gold)}
+.nav{display:flex;gap:8px;justify-content:space-between}
+.nav .btn{flex:1}
+.nav .btn.ghost{flex:0 0 80px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <div>ラウンド <b id="rnd">0</b> / 8</div>
+  <h1>邪魔チンチロ</h1>
+  <button id="mute" title="サウンド">🔊</button>
+ </header>
+
+ <section class="side" id="p-cpu">
+  <span class="name">🤖 CPU<span class="badge" id="badge-cpu"></span></span><span class="chips"><span id="chips-cpu">1000</span><small>枚</small></span>
+  <div class="gwrap">邪魔ゲージ<div class="gauge"><i id="g-cpu"></i></div><span id="gv-cpu">0</span></div>
+ </section>
+
+ <main class="table">
+  <div id="turn">&nbsp;</div>
+  <div class="bowl" id="bowl"></div>
+  <div id="say"></div>
+  <div id="attempt">&nbsp;</div>
+ </main>
+
+ <section class="side" id="p-you">
+  <span class="name">🙂 あなた<span class="badge" id="badge-you"></span></span><span class="chips"><span id="chips-you">1000</span><small>枚</small></span>
+  <div class="gwrap">邪魔ゲージ<div class="gauge"><i id="g-you"></i></div><span id="gv-you">0</span></div>
+ </section>
+
+ <div id="controls"></div>
+ <div id="log"></div>
+</div>
+<div id="ov"><div class="card" id="ovc"></div></div>
+
+<script>
+const $=s=>document.querySelector(s), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=()=>1+Math.floor(Math.random()*6);
+const COST={nudge:25,reroll:35,flip:70,table:45,guard:20}, ROUNDS=8;
+const SABNAME={nudge:'ズラし',reroll:'振り直し指名',flip:'ちゃぶ台返し',table:'卓ドン'};
+const WHO={you:'あなた',cpu:'CPU'};
+const PAT={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+let S, muted=false, AC;
+
+/* ---------- sound ---------- */
+function beep(f,d,type='square',v=.04,slide=0){
+  if(muted)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);
+  g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();
+  g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d);}catch(e){}
+}
+const sfx={
+  roll(){for(let i=0;i<6;i++)setTimeout(()=>beep(300+Math.random()*300,.05,'square',.03),i*90)},
+  land(){beep(180,.12,'triangle',.08)},
+  good(){beep(660,.12);setTimeout(()=>beep(880,.2),110)},
+  bad(){beep(220,.3,'sawtooth',.05,-120)},
+  hit(){beep(140,.35,'sawtooth',.07,-80)},
+  guard(){beep(900,.1,'triangle',.07);setTimeout(()=>beep(1200,.18,'triangle',.07),90)},
+  warn(){beep(500,.1,'square',.05);setTimeout(()=>beep(500,.1,'square',.05),160)},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.07),i*120))},
+  lose(){[400,330,260,200].forEach((f,i)=>setTimeout(()=>beep(f,.25,'sawtooth',.05),i*140))}
+};
+$('#mute').onclick=()=>{muted=!muted;$('#mute').textContent=muted?'🔇':'🔊'};
+
+/* ---------- dice ---------- */
+const bowl=$('#bowl');
+for(let i=0;i<3;i++){const d=document.createElement('div');d.className='die';
+  for(let k=0;k<9;k++)d.appendChild(document.createElement('span'));bowl.appendChild(d);}
+const dieEls=[...bowl.children];
+function setFace(el,v){el.dataset.v=v;[...el.children].forEach((p,i)=>p.classList.toggle('on',PAT[v].includes(i)))}
+dieEls.forEach((e,i)=>setFace(e,[1,3,5][i]));
+async function animateDice(vals,only=[0,1,2],ms=800){
+  dieEls.forEach(e=>e.classList.remove('out'));
+  only.forEach(i=>dieEls[i].classList.add('rolling'));
+  const t0=performance.now();
+  while(performance.now()-t0<ms){only.forEach(i=>setFace(dieEls[i],rnd()));await sleep(70);}
+  only.forEach(i=>{setFace(dieEls[i],vals[i]);dieEls[i].classList.remove('rolling')});
+  sfx.land();
+}
+
+/* ---------- roles ---------- */
+const SHONBEN={name:'ションベン！',rank:-20,mult:2,bad:1,shon:1};
+const eye=e=>({name:`${e}の目`,rank:10+e,mult:1});
+function evalDice(d){
+  const s=[...d].sort((a,b)=>a-b);
+  if(s[0]===s[2])return s[0]===1?{name:'ピンゾロ！！',rank:100,mult:5,top:1}:{name:`${s[0]}のゾロ目！`,rank:90+s[0],mult:3,top:1};
+  if(s.join()==='4,5,6')return{name:'シゴロ！',rank:80,mult:2,top:1};
+  if(s.join()==='1,2,3')return{name:'ヒフミ…',rank:-10,mult:2,bad:1};
+  if(s[0]===s[1])return eye(s[2]);
+  if(s[1]===s[2])return eye(s[0]);
+  return{name:'目なし',rank:0,mult:1};
+}
+
+/* ---------- ui helpers ---------- */
+function clamp(n){return Math.max(0,Math.min(100,n))}
+function ui(){
+  $('#rnd').textContent=S.round;
+  for(const w of['you','cpu']){
+    $('#chips-'+w).textContent=S.chips[w];
+    $('#g-'+w).style.width=S.gauge[w]+'%';
+    $('#gv-'+w).textContent=S.gauge[w];
+  }
+}
+function addG(w,n){S.gauge[w]=clamp(S.gauge[w]+n);ui()}
+function badge(w,t){$('#badge-'+w).textContent=t||''}
+function say(t,cls=''){const e=$('#say');e.textContent=t;e.className=cls}
+function log(t,cls=''){const l=$('#log');const d=document.createElement('div');d.textContent=t;if(cls)d.className=cls;l.appendChild(d);while(l.children.length>2)l.firstChild.remove()}
+function roleCls(ev){return ev.top?'zoro':ev.bad||ev.rank===0?'bad':'good'}
+function announce(ev){say(ev.name,roleCls(ev));(ev.top||ev.rank>=14?sfx.good:ev.rank<=0?sfx.bad:()=>{})()}
+function addGaugeTicks(){
+  for(const w of['you','cpu']){const g=$('#g-'+w).parentNode;
+    [COST.guard,COST.nudge,COST.reroll,COST.flip].forEach(c=>{const u=document.createElement('u');u.style.left=c+'%';g.appendChild(u)})}
+}
+function timerBar(ms){const t=document.createElement('div');t.className='timer';const i=document.createElement('i');t.appendChild(i);
+  i.animate([{width:'100%'},{width:'0%'}],{duration:ms,easing:'linear',fill:'forwards'});return t}
+function clearControls(){$('#controls').innerHTML=''}
+function btn(html,cls,fn){const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=html;b.onclick=fn;return b}
+function hint(t){const h=document.createElement('div');h.className='hint';h.innerHTML=t;return h}
+function overlay(html){$('#ovc').innerHTML=html;$('#ov').classList.add('on')}
+function closeOverlay(){$('#ov').classList.remove('on')}
+
+/* ---------- player inputs ---------- */
+function waitRoll(n){
+  return new Promise(res=>{
+    const c=$('#controls');c.innerHTML='';
+    c.appendChild(hint(n===1?'ダイスを振って役を出せ。<b>3回</b>で役が出ないと「目なし」で負け':'役なし…！ もう一度だ'));
+    const r=document.createElement('div');r.className='row';
+    r.appendChild(btn(`🎲 振る（${n}投目）`,'',()=>{clearControls();res()}));
+    c.appendChild(r);
+  });
+}
+function chooseBet(){
+  return new Promise(res=>{
+    const maxBet=Math.min(S.chips.you,S.chips.cpu);
+    const opts=[100,200,300].filter(v=>v<=maxBet);if(!opts.length)opts.push(maxBet);
+    const c=$('#controls');c.innerHTML='';
+    c.appendChild(hint('このラウンドの<b>賭け金</b>を選べ'));
+    const r=document.createElement('div');r.className='row';
+    opts.forEach(v=>r.appendChild(btn(`${v}枚`,'',()=>{clearControls();res(v)})));
+    c.appendChild(r);
+  });
+}
+function pickDie(){
+  return new Promise(res=>{
+    const c=$('#controls');c.innerHTML='';
+    c.appendChild(hint('振り直させる<b>ダイスをタップ</b>'));
+    const done=v=>{dieEls.forEach(e=>{e.classList.remove('pick');e.onclick=null});clearControls();res(v)};
+    dieEls.forEach((e,i)=>{e.classList.add('pick');e.onclick=()=>done(i)});
+    const r=document.createElement('div');r.className='row';
+    r.appendChild(btn('やめる','ghost',()=>done(null)));c.appendChild(r);
+  });
+}
+async function humanSabotage(dice,ev){
+  if(ev.rank<=0||ev.bad)return null;
+  if(S.gauge.you<COST.nudge){log('ゲージ不足で邪魔できない…');return null}
+  const MS=5000;
+  const type=await new Promise(res=>{
+    const c=$('#controls');c.innerHTML='';
+    const hr=document.createElement('div');hr.className='hintrow';
+    hr.appendChild(hint(`CPU：<b>${ev.name}</b>　邪魔する？`));hr.appendChild(btn('見送る','ghost',()=>res(null)));c.appendChild(hr);
+    const r=document.createElement('div');r.className='grid2';
+    const defs=[['nudge','1個を±1ずらす'],['reroll','1個選んで振り直し'],['flip','この投を無効に'],['table','50%でションベン']];
+    defs.forEach(([t,d])=>{const b=btn(`${SABNAME[t]}<small>${d}　⚡${COST[t]}</small>`,'sab',()=>res(t));
+      if(S.gauge.you<COST[t])b.disabled=true;r.appendChild(b)});
+    c.appendChild(r);
+    c.appendChild(timerBar(MS));
+    setTimeout(()=>res(null),MS);
+  });
+  clearControls();
+  if(!type)return null;
+  let idx=null;
+  if(type==='reroll'){idx=await pickDie();if(idx===null)return null}
+  addG('you',-COST[type]);
+  log(`あなたの「${SABNAME[type]}」！`,'p');
+  if(S.gauge.cpu>=COST.guard&&Math.random()<(type==='flip'?.55:.3)){
+    addG('cpu',-COST.guard);sfx.guard();say('CPUがガード！','bad');log('CPUにガードされた…','p');await sleep(900);return null;
+  }
+  return{type,idx};
+}
+function guardWindow(act){
+  return new Promise(res=>{
+    const MS=2300;sfx.warn();
+    if(act.type==='reroll')dieEls[act.idx].classList.add('target');
+    const c=$('#controls');c.innerHTML='';
+    c.appendChild(hint(`⚠ CPUが「<b>${SABNAME[act.type]}</b>」を仕掛けてきた！`));
+    const r=document.createElement('div');r.className='row';
+    const b=btn(`🛡 ガード ⚡${COST.guard}`,'guard',()=>res(true));
+    if(S.gauge.you<COST.guard)b.disabled=true;r.appendChild(b);c.appendChild(r);
+    c.appendChild(timerBar(MS));setTimeout(()=>res(false),MS);
+  }).then(v=>{dieEls.forEach(e=>e.classList.remove('target'));clearControls();return v});
+}
+
+/* ---------- CPU brain ---------- */
+function bestDie(dice){
+  let best={avg:1e9,idx:0};
+  for(let i=0;i<3;i++){let t=0;for(let v=1;v<=6;v++){const d=[...dice];d[i]=v;t+=evalDice(d).rank}
+    const avg=t/6;if(avg<best.avg)best={avg,idx:i}}
+  return best;
+}
+function aiChoose(dice,ev){
+  if(ev.rank<=0)return null;
+  const g=S.gauge.cpu,r=Math.random(),high=ev.rank>=80;
+  if(high&&g>=COST.flip&&r<.9)return{type:'flip'};
+  if((high||ev.rank>=14)&&g>=COST.reroll){
+    const b=bestDie(dice);
+    if(b.avg<ev.rank-2&&r<(high?.9:.6))return{type:'reroll',idx:b.idx};
+  }
+  if(ev.rank>=14&&g>=COST.table&&r<.4)return{type:'table'};
+  if(high&&g>=COST.nudge&&r<.7)return{type:'nudge'};
+  return null;
+}
+async function cpuSabotage(dice,ev){
+  const act=aiChoose(dice,ev);if(!act)return null;
+  await sleep(300);
+  addG('cpu',-COST[act.type]);
+  log(`CPUの「${SABNAME[act.type]}」！`,'p');
+  const blocked=await guardWindow(act); // ゲージ不足ならボタンは無効のまま通知だけ出る
+  if(blocked){addG('you',-COST.guard);sfx.guard();say('ガード成功！','good');log('邪魔を防いだ！','p');await sleep(900);return null}
+  return act;
+}
+
+/* ---------- apply sabotage ---------- */
+async function flyOut(){const i=Math.floor(Math.random()*3);dieEls[i].classList.add('out');sfx.bad();await sleep(900)}
+async function applySab(act,dice){
+  bowl.classList.add('shake');sfx.hit();
+  await sleep(300);
+  if(act.type==='nudge'){
+    const i=Math.floor(Math.random()*3),v=dice[i];
+    dice[i]=v===1?2:v===6?5:v+(Math.random()<.5?1:-1);
+    dieEls[i].classList.add('hit');await sleep(250);setFace(dieEls[i],dice[i]);
+    await sleep(500);dieEls[i].classList.remove('hit');
+  }else if(act.type==='reroll'){
+    dieEls[act.idx].classList.add('hit');
+    dice[act.idx]=rnd();await animateDice(dice,[act.idx],700);
+    await sleep(300);dieEls[act.idx].classList.remove('hit');
+  }else if(act.type==='table'){
+    say('卓ドン！！','bad');await sleep(600);
+    if(Math.random()<.5){await flyOut();bowl.classList.remove('shake');return{shon:true}}
+    say('ぐらついたが耐えた…','good');await sleep(700);
+  }else{
+    bowl.classList.add('flip');say('ちゃぶ台返し！','bad');await sleep(1000);
+    bowl.classList.remove('flip','shake');return{voided:true};
+  }
+  bowl.classList.remove('shake');
+  return{voided:false};
+}
+
+/* ---------- turn / round ---------- */
+async function takeTurn(who){
+  badge(who,'');
+  $('#turn').textContent=who==='you'?'▼ あなたの番':'▲ CPUの番';
+  let final=null;
+  for(let n=1;n<=3;n++){
+    $('#attempt').textContent=`${n}投目 / 3`;say('');
+    if(who==='you')await waitRoll(n);else await sleep(900);
+    const dice=[rnd(),rnd(),rnd()];
+    sfx.roll();await animateDice(dice);
+    let ev=evalDice(dice);
+    if(Math.random()<.01){await flyOut();ev=SHONBEN;announce(ev);log(`${WHO[who]}のダイスが器の外へ…ションベン！`);final=ev;addG(who,20);await sleep(800);break}
+    announce(ev);await sleep(500);
+    const act=who==='you'?await cpuSabotage(dice,ev):await humanSabotage(dice,ev);
+    if(act){
+      const r=await applySab(act,dice);
+      ev=r.shon?SHONBEN:r.voided?{name:'目なし',rank:0,mult:1,voided:1}:evalDice(dice);
+      announce(ev);await sleep(700);
+      if(r.shon){log(`${WHO[who]}はションベン！`);final=ev;addG(who,20);break}
+    }
+    log(`${WHO[who]}：${ev.name.replace(/[！…]/g,'')}${act?'（邪魔あり）':''}`);
+    if(ev.rank!==0){final=ev;break}
+    addG(who,20);log(`${WHO[who]}は役なし。ゲージ+20`);await sleep(700);
+  }
+  if(!final)final={name:'目なし',rank:0,mult:1};
+  say(final.name,roleCls(final));
+  badge(who,'結果：'+final.name.replace(/[！…]/g,''));
+  await sleep(900);
+  return final;
+}
+
+async function playRound(){
+  S.round++;addG('you',10);addG('cpu',10);ui();
+  badge('you','');badge('cpu','');say('');
+  $('#turn').textContent=`第${S.round}ラウンド`;$('#attempt').innerHTML='&nbsp;';
+  S.bet=await chooseBet();
+  log(`—— 第${S.round}ラウンド　賭け金 ${S.bet}枚 ——`);
+  const order=S.round%2?['you','cpu']:['cpu','you'];
+  const res={};
+  for(const w of order)res[w]=await takeTurn(w);
+  const a=res.you,b=res.cpu;$('#attempt').innerHTML='&nbsp;';
+  if(a.rank===b.rank){say('引き分け','');log('引き分け。チップ移動なし');$('#turn').textContent='ドロー'}
+  else{
+    const win=a.rank>b.rank?'you':'cpu',lose=win==='you'?'cpu':'you',W=res[win],L=res[lose];
+    const pay=Math.min(S.chips[lose],S.bet*W.mult*(L.bad?2:1));
+    S.chips[win]+=pay;S.chips[lose]-=pay;addG(lose,15);
+    const mult=W.mult*(L.bad?2:1);
+    say(win==='you'?`勝ち！ +${pay}`:`負け… -${pay}`,win==='you'?'good':'bad');
+    (win==='you'?sfx.win:sfx.lose)();
+    log(`${WHO[win]}の勝ち（${W.name.replace(/[！…]/g,'')} vs ${L.name.replace(/[！…]/g,'')}）×${mult} → ${pay}枚`);
+    $('#turn').textContent=win==='you'?'あなたの勝ち':'CPUの勝ち';
+    ui();
+  }
+  await sleep(2200);
+}
+
+async function game(){
+  S={chips:{you:1000,cpu:1000},gauge:{you:30,cpu:30},round:0};
+  $('#log').innerHTML='';ui();
+  while(S.round<ROUNDS&&S.chips.you>0&&S.chips.cpu>0)await playRound();
+  clearControls();
+  const y=S.chips.you,c=S.chips.cpu,win=y>c,draw=y===c;
+  (win?sfx.win:sfx.lose)();
+  overlay(`<div class="center"><h2>${draw?'引き分け':win?'🎉 勝利！':'💸 敗北…'}</h2>
+    <p>あなた <b>${y}</b>枚 ／ CPU <b>${c}</b>枚</p>
+    <button class="btn" id="again">もう一度</button></div>`);
+  $('#again').onclick=()=>{closeOverlay();game()};
+}
+
+/* ---------- start ---------- */
+addGaugeTicks();
+const STEPS=[
+`<div class="big">🎲</div><h2 class="center">邪魔チンチロ</h2>
+ <p>サイコロ3つを振って<b>役</b>を出し、CPUと賭け金を奪い合うゲーム。</p>
+ <p>1ラウンド<b>最大3回</b>まで振れる。3回とも役が出ないと<b>「目なし」</b>で負けやすい。</p>
+ <p>全8ラウンド。最後にチップが多いほうの勝ち。</p>`,
+`<h2 class="center">役の強さ</h2><div class="rk">
+ <div><span>ピンゾロ</span><b>×5</b></div><div><span>ゾロ目</span><b>×3</b></div><div><span>シゴロ（456）</span><b>×2</b></div>
+ <div><span>通常目（ペア＋残り1〜6）</span><b>×1</b></div><div><span>目なし</span><b>弱</b></div>
+ <div><span>ヒフミ（123）</span><b>負けると2倍</b></div><div><span class="v">ションベン（器の外へ）</span><b>最弱・2倍</b></div></div>`,
+`<div class="big">⚡</div><h2 class="center">邪魔ゲージ</h2>
+ <p>相手が<b>役を出した直後</b>、ゲージを使って邪魔できる。</p>
+ <p>たまり方：<br><b>役なし +20</b>／ラウンド開始 <b>+10</b>／ラウンドに負けて <b>+15</b></p>
+ <p>つまり、役が出ずに苦しいほど邪魔しやすい。</p>`,
+`<h2 class="center">邪魔の種類</h2><div class="rk">
+ <div><span class="v">ズラし</span><b>⚡25</b></div><div><span>ランダム1個を±1</span></div>
+ <div><span class="v">振り直し指名</span><b>⚡35</b></div><div><span>選んだ1個を振り直し</span></div>
+ <div><span class="v">ちゃぶ台返し</span><b>⚡70</b></div><div><span>その投を無効に</span></div>
+ <div><span class="v">卓ドン</span><b>⚡45</b></div><div><span>50%でションベン</span></div></div>
+ <p style="font-size:13px">邪魔は1投に1回。相手の邪魔は一瞬の間に <span class="v">🛡ガード ⚡20</span> で防げる。</p>`];
+let stepI=0;
+function showStep(){
+  const last=stepI===STEPS.length-1;
+  overlay(`<div class="step">${STEPS[stepI]}</div>
+   <div class="dots">${STEPS.map((_,i)=>`<i class="${i===stepI?'on':''}"></i>`).join('')}</div>
+   <div class="nav">${stepI?'<button class="btn ghost" id="prev">戻る</button>':''}<button class="btn" id="next">${last?'ゲーム開始':'次へ'}</button></div>`);
+  if(stepI)$('#prev').onclick=()=>{stepI--;showStep()};
+  $('#next').onclick=()=>{if(last){closeOverlay();beep(440,.05);game()}else{stepI++;showStep()}};
+}
+showStep();
+</script>
+</body>
+</html>
